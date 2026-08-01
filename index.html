@@ -138,18 +138,20 @@
   <!-- Navigation Tabs -->
   <div class="nav-tabs">
     <button class="tab-btn active" onclick="switchTab(0)">1. เรียกดูเงินเดือน</button>
-    <button class="tab-btn" onclick="switchTab(1)">2. เปรียบเทียบระดับ (สูงสุด 5 ข้อมูล)</button>
-    <button class="tab-btn" onclick="switchTab(2)">3. ปรับระดับ / เลื่อนยศ</button>
+    
+    <button class="tab-btn" onclick="switchTab(2)">2. ปรับระดับเงินเดือน</button>
+
+    <button class="tab-btn" onclick="switchTab(1)">3. เปรียบเทียบเงินเดือน</button>
   </div>
 
   <!-- TAB 1: เรียกดูเงินเดือน -->
   <div class="tab-content active" id="tab-0">
     <div class="card">
       <div class="card-title">เรียกดูอัตราเงินเดือน</div>
-      <p style="font-size: 13px; color: #64748b; margin-top: -12px;">* เงื่อนไขการเรียกดู: ระบุอย่างใดอย่างหนึ่งที่ต้องการค้นหา</p>
+      <p style="font-size: 13px; color: #64748b; margin-top: -12px;">* เงื่อนไขการเรียกดู: ระบุอย่างใดอย่างหนึ่งหรือข้อมูลที่ทราบที่ต้องการค้นหา</p>
       <div class="grid-3">
         <div class="form-group">
-          <label>เลือกระดับ / ยศ</label>
+          <label>เลือกระดับ </label>
           <select id="t1-level" class="form-control" onchange="clearOthers('t1-level')">
             <option value="">-- ไม่ระบุ --</option>
           </select>
@@ -170,10 +172,10 @@
     </div>
   </div>
 
-  <!-- TAB 2: เปรียบเทียบระดับ -->
+  <!-- TAB 3: เปรียบเทียบระดับ -->
   <div class="tab-content" id="tab-1">
     <div class="card">
-      <div class="card-title">เปรียบเทียบเงินเดือน (เลือกได้สูงสุด 5 ข้อมูล)</div>
+      <div class="card-title">เปรียบเทียบเงินเดือน </div>
       <div class="grid-2" style="align-items: end;">
         <div class="form-group">
           <label>ชั้น/ระดับ</label>
@@ -192,13 +194,13 @@
     </div>
   </div>
 
-  <!-- TAB 3: ปรับระดับ / เลื่อนยศ -->
+  <!-- TAB 2: ปรับระดับเงินเดือน -->
   <div class="tab-content" id="tab-2">
     <div class="card">
-      <div class="card-title">จำลองการปรับระดับ / ข้ามระดับ / เลื่อนยศ</div>
+      <div class="card-title">จำลองการปรับระดับ / ข้ามระดับ </div>
       <div class="grid-2">
         <div class="box-yellow">
-          <h3 style="margin-top:0; color:#b45309; font-size:16px;">ระดับ/ยศ ปัจจุบัน</h3>
+          <h3 style="margin-top:0; color:#b45309; font-size:16px;">ระดับ ปัจจุบัน</h3>
           <div class="form-group">
             <label>ชั้น/ระดับ เดิม</label>
             <select id="t3-old-level" class="form-control" onchange="updateOldSteps()"></select>
@@ -210,7 +212,7 @@
         </div>
 
         <div class="box-green">
-          <h3 style="margin-top:0; color:#15803d; font-size:16px;">ระดับ/ยศ ใหม่ ที่ได้รับแต่งตั้ง</h3>
+          <h3 style="margin-top:0; color:#15803d; font-size:16px;">ระดับใหม่ ที่ได้รับ</h3>
           <div class="form-group">
             <label>ชั้น/ระดับ ใหม่</label>
             <select id="t3-new-level" class="form-control"></select>
@@ -327,7 +329,7 @@ function searchSalary() {
 // Tab 2 Compare (Max 5)
 function addCompareItem() {
   if (compareItems.length >= 5) {
-    alert('สามารถเลือกเปรียบเทียบได้สูงสุด 5 ข้อมูลเท่านั้น');
+    alert('สามารถเลือกเปรียบเทียบได้สูงสุด 5 ระดับ ');
     return;
   }
   const lvl = document.getElementById('t2-level').value;
