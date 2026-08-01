@@ -465,3 +465,554 @@ window.onload = init;
 </script>
 </body>
 </html>
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ระบบคำนวณขั้นเงินเดือนข้าราชการทหาร</title>
+  
+  <!-- SheetJS Library สำหรับอ่านไฟล์ Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    :root {
+      --primary-color: #2b3a8c;
+      --primary-hover: #1f2a66;
+      --bg-color: #f0f2f5;
+      --card-bg: #ffffff;
+      --border-color: #cbd5e1;
+      --text-main: #0f172a;
+    }
+
+    * { box-sizing: border-box; font-family: 'Sarabun', -apple-system, sans-serif; }
+    body { background-color: var(--bg-color); margin: 0; padding: 20px; color: var(--text-main); }
+    .container { max-width: 960px; margin: 0 auto; }
+
+    /* Header */
+    .header {
+      background-color: var(--primary-color);
+      color: white;
+      text-align: center;
+      padding: 24px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    .header h1 { margin: 0 0 8px 0; font-size: 24px; }
+    .header p { margin: 0; font-size: 14px; opacity: 0.85; }
+
+    /* Status Banner */
+    .status-banner {
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      font-size: 14px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .status-loading { background-color: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+    .status-success { background-color: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+    .status-error { background-color: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+
+    /* Navigation Tabs */
+    .nav-tabs {
+      display: flex;
+      background: white;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 14px;
+      border: none;
+      background: none;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #64748b;
+      border-bottom: 3px solid transparent;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      color: var(--primary-color);
+      border-bottom-color: var(--primary-color);
+      background-color: #f8fafc;
+    }
+
+    /* Tab Contents */
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* Card Layouts */
+    .card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      margin-bottom: 20px;
+    }
+    .card-title { font-size: 18px; font-weight: bold; margin-bottom: 20px; color: #1e293b; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; color: #475569; }
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      font-size: 14px;
+      outline: none;
+    }
+    .form-control:focus { border-color: var(--primary-color); }
+
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-primary { background-color: var(--primary-color); color: white; }
+    .btn-primary:hover { background-color: var(--primary-hover); }
+    .btn-success { background-color: #059669; color: white; }
+    .btn-success:hover { background-color: #047857; }
+
+    /* Box Styles */
+    .box-yellow { background-color: #fffbeb; border: 1px solid #fef3c7; border-radius: 8px; padding: 16px; }
+    .box-green { background-color: #f0fdf4; border: 1px solid #dcfce7; border-radius: 8px; padding: 16px; }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+    th, td { border: 1px solid var(--border-color); padding: 10px; text-align: center; font-size: 14px; }
+    th { background-color: #f8fafc; font-weight: 600; }
+    
+    .compare-item {
+      position: relative;
+      background: #f8fafc;
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      border: 1px solid #e2e8f0;
+    }
+    .remove-btn {
+      position: absolute; right: 10px; top: 10px;
+      background: #ef4444; color: white; border: none;
+      border-radius: 50%; width: 22px; height: 22px; cursor: pointer;
+    }
+
+    .notice-box {
+      margin-top: 15px;
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    .notice-exact { background-color: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+    .notice-approx { background-color: #fff7ed; color: #9a3412; border: 1px solid #fed7aa; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Header -->
+  <div class="header">
+    <h1>ระบบคำนวณขั้นเงินเดือนข้าราชการทหาร</h1>
+    <p>ดึงข้อมูลจากไฟล์ Excel อัตราเงินเดือนข้าราชการทหาร (เริ่มใช้ 1 มี.ค.60)</p>
+  </div>
+
+  <!-- Excel Loading Status Banner -->
+  <div id="status-banner" class="status-banner status-loading">
+    <span>🔄 กำลังโหลดและอ่านข้อมูลจากไฟล์ Excel (ตารางเทียบเงินเดือนใหม่ 1 มี.ค.60 V2.xlsx)...</span>
+  </div>
+
+  <!-- Navigation Tabs -->
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="switchTab(0)">1. เรียกดูเงินเดือน</button>
+    <button class="tab-btn" onclick="switchTab(1)">2. เปรียบเทียบเงินเดือน</button>
+    <button class="tab-btn" onclick="switchTab(2)">3. ปรับระดับเงินเดือน</button>
+  </div>
+
+  <!-- TAB 1: เรียกดูเงินเดือน -->
+  <div class="tab-content active" id="tab-0">
+    <div class="card">
+      <div class="card-title">เรียกดูอัตราเงินเดือน</div>
+      <p style="font-size: 13px; color: #64748b; margin-top: -12px;">* เงื่อนไขการเรียกดู: ระบุอย่างน้อย 1 ช่อง หรือเลือกผสมกันได้ ระบบจะค้นหารายการที่ตรงกันหรือใกล้เคียงที่สุด</p>
+      <div class="grid-3">
+        <div class="form-group">
+          <label>เลือกระดับ</label>
+          <select id="t1-level" class="form-control">
+            <option value="">-- ไม่ระบุ --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>เลือกขั้น</label>
+          <select id="t1-step" class="form-control">
+            <option value="">-- ไม่ระบุ --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>เลือกจำนวนเงินเดือน</label>
+          <input type="number" id="t1-salary" class="form-control" placeholder="เช่น 15000" />
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="searchSalary()">ค้นหาเงินเดือน</button>
+      <div id="t1-result"></div>
+    </div>
+  </div>
+
+  <!-- TAB 2: เปรียบเทียบระดับ -->
+  <div class="tab-content" id="tab-1">
+    <div class="card">
+      <div class="card-title">เปรียบเทียบเงินเดือน (สูงสุด 12 รายการ)</div>
+      <div class="grid-2" style="align-items: end;">
+        <div class="form-group">
+          <label>ชั้น/ระดับ</label>
+          <select id="t2-level" class="form-control" onchange="updateTab2Steps()"></select>
+        </div>
+        <div class="form-group">
+          <label>ขั้นเงินเดือน</label>
+          <select id="t2-step" class="form-control"></select>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="addCompareItem()">+ เพิ่มรายการเปรียบเทียบ</button>
+      
+      <div id="compare-list" style="margin-top: 20px;"></div>
+      <button id="btn-compare-action" class="btn btn-primary" style="display:none; margin-top:10px;" onclick="runComparison()">เปรียบเทียบ</button>
+      <div id="t2-result"></div>
+    </div>
+  </div>
+
+  <!-- TAB 3: ปรับระดับเงินเดือน -->
+  <div class="tab-content" id="tab-2">
+    <div class="card">
+      <div class="card-title">จำลองการปรับระดับ / ข้ามระดับ</div>
+      <div class="grid-2">
+        <div class="box-yellow">
+          <h3 style="margin-top:0; color:#b45309; font-size:16px;">ระดับ ปัจจุบัน</h3>
+          <div class="form-group">
+            <label>ชั้น/ระดับ เดิม</label>
+            <select id="t3-old-level" class="form-control" onchange="updateOldSteps()"></select>
+          </div>
+          <div class="form-group">
+            <label>ขั้น เงินเดือนเดิม</label>
+            <select id="t3-old-step" class="form-control"></select>
+          </div>
+        </div>
+
+        <div class="box-green">
+          <h3 style="margin-top:0; color:#15803d; font-size:16px;">ระดับใหม่ ที่ได้รับ</h3>
+          <div class="form-group">
+            <label>ชั้น/ระดับ ใหม่</label>
+            <select id="t3-new-level" class="form-control"></select>
+          </div>
+        </div>
+      </div>
+      <br/>
+      <button class="btn btn-success" onclick="calculatePromotion()">คำนวณการปรับขั้นใหม่</button>
+      <div id="t3-result"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const levels = ["พ.1", "พ.2", "ป.1", "ป.2", "ป.3", "น.1", "น.2", "น.3", "น.4", "น.5", "น.6", "น.7", "น.8", "น.9"];
+let salaryData = {};
+let compareItems = [];
+
+// 1. ฟังก์ชันโหลดและอ่านไฟล์ Excel อัตโนมัติด้วย SheetJS
+async function loadExcelFile() {
+  const banner = document.getElementById('status-banner');
+  const excelFileName = 'ตารางเทียบเงินเดือนใหม่ 1 มี.ค.60 V2.xlsx';
+
+  try {
+    const response = await fetch(excelFileName);
+    if (!response.ok) {
+      throw new Error(`ไม่พบไฟล์ ${excelFileName} บนเซิร์ฟเวอร์ (HTTP Status ${response.status})`);
+    }
+
+    const arrayBuffer = await response.arrayBuffer();
+    const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+    const firstSheetName = workbook.SheetNames[0];
+    const worksheet = workbook.Sheets[firstSheetName];
+    const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+
+    if (!jsonData || jsonData.length === 0) {
+      throw new Error("ไฟล์ Excel ไม่มีข้อมูล");
+    }
+
+    // สแกนหาระดับในแถวที่ 0
+    const headers = jsonData[0];
+    const levelCols = {};
+    headers.forEach((val, colIdx) => {
+      const valStr = String(val).trim();
+      if (levels.includes(valStr)) {
+        levelCols[valStr] = colIdx;
+      }
+    });
+
+    salaryData = {};
+    levels.forEach(lvl => salaryData[lvl] = {});
+
+    // วนลูปอ่านข้อมูลแต่ละแถว
+    for (let i = 1; i < jsonData.length; i++) {
+      const row = jsonData[i];
+      if (!row) continue;
+
+      for (const [lvl, colIdx] of Object.entries(levelCols)) {
+        let stepCol = (lvl === 'พ.1') ? colIdx - 1 : (lvl === 'พ.2' ? colIdx - 2 : colIdx - 1);
+        
+        let stepVal = row[stepCol];
+        let salVal = row[colIdx];
+
+        if (stepVal !== undefined && salVal !== undefined) {
+          let stepStr = String(stepVal).trim();
+          if (stepStr.endsWith('.0')) stepStr = stepStr.slice(0, -2);
+          
+          let salNum = Number(salVal);
+          if (!isNaN(salNum) && salNum > 0) {
+            salaryData[lvl][stepStr] = salNum;
+          }
+        }
+      }
+    }
+
+    banner.className = "status-banner status-success";
+    banner.innerHTML = `✓ โหลดข้อมูลจากไฟล์ Excel เรียบร้อยแล้ว (พบข้อมูลอัตราเงินเดือนสมบูรณ์)`;
+    
+    // เริ่มต้นสร้าง Dropdown UI
+    initUI();
+
+  } catch (err) {
+    console.error(err);
+    banner.className = "status-banner status-error";
+    banner.innerHTML = `❌ ไม่สามารถอ่านไฟล์ Excel ได้: ${err.message} <br/><small>(กรุณาตรวจสอบว่าวางไฟล์ <b>${excelFileName}</b> ไว้ที่เดียวกับ index.html บน GitHub แล้ว)</small>`;
+  }
+}
+
+// 2. ฟังก์ชันเริ่มต้นสร้าง UI และ Dropdowns
+function initUI() {
+  const levelSelects = ['t1-level', 't2-level', 't3-old-level', 't3-new-level'];
+  levelSelects.forEach(id => {
+    const el = document.getElementById(id);
+    if (id.startsWith('t1')) el.innerHTML = '<option value="">-- ไม่ระบุ --</option>';
+    else el.innerHTML = '';
+    levels.forEach(lvl => {
+      el.innerHTML += `<option value="${lvl}">${lvl}</option>`;
+    });
+  });
+
+  // รวบรวมขั้นเงินเดือนทั้งหมด
+  const allSteps = new Set();
+  for (let l in salaryData) {
+    for (let s in salaryData[l]) allSteps.add(s);
+  }
+  const stepEl1 = document.getElementById('t1-step');
+  stepEl1.innerHTML = '<option value="">-- ไม่ระบุ --</option>';
+  
+  Array.from(allSteps).sort((a,b) => {
+    let numA = parseFloat(a.replace(/[^0-9.]/g, '')) || 0;
+    let numB = parseFloat(b.replace(/[^0-9.]/g, '')) || 0;
+    return numA - numB;
+  }).forEach(st => {
+    stepEl1.innerHTML += `<option value="${st}">${st}</option>`;
+  });
+
+  updateTab2Steps();
+  updateOldSteps();
+}
+
+function switchTab(index) {
+  document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+    btn.classList.toggle('active', i === index);
+  });
+  document.querySelectorAll('.tab-content').forEach((content, i) => {
+    content.classList.toggle('active', i === index);
+  });
+}
+
+function updateTab2Steps() {
+  const lvl = document.getElementById('t2-level').value;
+  const stepEl = document.getElementById('t2-step');
+  stepEl.innerHTML = '';
+  if (salaryData[lvl]) {
+    Object.keys(salaryData[lvl]).forEach(st => {
+      stepEl.innerHTML += `<option value="${st}">${st}</option>`;
+    });
+  }
+}
+
+// 3. Tab 1 Search (ค้นหาข้อมูล)
+function searchSalary() {
+  const lvl = document.getElementById('t1-level').value;
+  const stp = document.getElementById('t1-step').value;
+  const salVal = document.getElementById('t1-salary').value;
+  const sal = salVal !== "" ? parseFloat(salVal) : null;
+
+  if (!lvl && !stp && sal === null) {
+    alert("กรุณาระบุข้อมูลสำหรับค้นหาอย่างน้อย 1 ช่อง");
+    return;
+  }
+
+  let matches = [];
+
+  // ค้นหาแบบตรงเงื่อนไข 100%
+  for (let l in salaryData) {
+    if (lvl && l !== lvl) continue;
+    for (let s in salaryData[l]) {
+      if (stp && s !== stp) continue;
+      const currentSal = salaryData[l][s];
+      if (sal !== null && currentSal !== sal) continue;
+
+      matches.push({ level: l, step: s, salary: currentSal });
+    }
+  }
+
+  let isApproximate = false;
+
+  // หากไม่พบผลลัพธ์เป๊ะๆ -> ค้นหาค่าใกล้เคียงที่สุด
+  if (matches.length === 0) {
+    isApproximate = true;
+    let minDiff = Infinity;
+    let candidates = [];
+
+    for (let l in salaryData) {
+      if (lvl && l !== lvl) continue;
+      for (let s in salaryData[l]) {
+        if (stp && s !== stp) continue;
+        const currentSal = salaryData[l][s];
+
+        if (sal !== null) {
+          const diff = Math.abs(currentSal - sal);
+          candidates.push({ level: l, step: s, salary: currentSal, diff: diff });
+          if (diff < minDiff) minDiff = diff;
+        } else {
+          candidates.push({ level: l, step: s, salary: currentSal, diff: 0 });
+        }
+      }
+    }
+
+    if (sal !== null && candidates.length > 0) {
+      matches = candidates.filter(c => c.diff === minDiff);
+    } else {
+      matches = candidates;
+    }
+  }
+
+  // แสดงผลลัพธ์
+  let html = '';
+  if (isApproximate) {
+    html += `<div class="notice-box notice-approx">⚠️ ไม่พบข้อมูลที่ตรงกับเงื่อนไขแบบ 100% — แสดงรายการที่<b>ใกล้เคียงที่สุด</b></div>`;
+  } else {
+    html += `<div class="notice-box notice-exact">✓ พบข้อมูลตรงตามเงื่อนไข ${matches.length} รายการ</div>`;
+  }
+
+  html += '<table><tr><th>ระดับ</th><th>ขั้น</th><th>เงินเดือน (บาท)</th></tr>';
+  matches.forEach(item => {
+    html += `<tr><td>${item.level}</td><td>${item.step}</td><td>${item.salary.toLocaleString()}</td></tr>`;
+  });
+  html += '</table>';
+
+  document.getElementById('t1-result').innerHTML = html;
+}
+
+// 4. Tab 2 Compare (เปรียบเทียบสูงสุด 12 รายการ)
+function addCompareItem() {
+  if (compareItems.length >= 12) {
+    alert('สามารถเลือกเปรียบเทียบได้สูงสุด 12 รายการ');
+    return;
+  }
+  const lvl = document.getElementById('t2-level').value;
+  const stp = document.getElementById('t2-step').value;
+  
+  compareItems.push({ level: lvl, step: stp });
+  renderCompareList();
+}
+
+function removeCompareItem(index) {
+  compareItems.splice(index, 1);
+  renderCompareList();
+}
+
+function renderCompareList() {
+  const container = document.getElementById('compare-list');
+  container.innerHTML = '';
+  compareItems.forEach((item, idx) => {
+    container.innerHTML += `
+      <div class="compare-item">
+        <strong>รายการที่ ${idx+1}:</strong> ระดับ ${item.level} | ขั้น ${item.step}
+        <button class="remove-btn" onclick="removeCompareItem(${idx})">×</button>
+      </div>
+    `;
+  });
+  document.getElementById('btn-compare-action').style.display = compareItems.length > 0 ? 'block' : 'none';
+}
+
+function runComparison() {
+  let html = '<table><tr><th>รายการ</th><th>ระดับ</th><th>ขั้น</th><th>เงินเดือน</th></tr>';
+  compareItems.forEach((item, idx) => {
+    const sal = salaryData[item.level]?.[item.step];
+    html += `<tr><td>${idx+1}</td><td>${item.level}</td><td>${item.step}</td><td>${sal ? sal.toLocaleString() + ' บาท' : 'ไม่มีข้อมูล'}</td></tr>`;
+  });
+  html += '</table>';
+  document.getElementById('t2-result').innerHTML = html;
+}
+
+// 5. Tab 3 Adjustment (คำนวณการปรับระดับ)
+function updateOldSteps() {
+  const lvl = document.getElementById('t3-old-level').value;
+  const stepEl = document.getElementById('t3-old-step');
+  stepEl.innerHTML = '';
+  if (salaryData[lvl]) {
+    Object.keys(salaryData[lvl]).forEach(st => {
+      stepEl.innerHTML += `<option value="${st}">${st}</option>`;
+    });
+  }
+}
+
+function calculatePromotion() {
+  const oldLvl = document.getElementById('t3-old-level').value;
+  const oldStp = document.getElementById('t3-old-step').value;
+  const newLvl = document.getElementById('t3-new-level').value;
+
+  const currentSal = salaryData[oldLvl]?.[oldStp] || 0;
+  
+  let newStp = "-";
+  let newSal = currentSal;
+  
+  if (salaryData[newLvl]) {
+    for (let s in salaryData[newLvl]) {
+      if (salaryData[newLvl][s] >= currentSal) {
+        newStp = s;
+        newSal = salaryData[newLvl][s];
+        break;
+      }
+    }
+  }
+
+  document.getElementById('t3-result').innerHTML = `
+    <div style="margin-top:20px; padding:15px; background:#e0f2fe; border-radius:8px;">
+      <h4 style="margin:0 0 10px 0; color:#0369a1;">ผลการปรับขั้นเงินเดือนใหม่:</h4>
+      <p><strong>ระดับ/ยศ เดิม:</strong> ${oldLvl} (ขั้น ${oldStp}) -> เงินเดือนเดิม: ${currentSal.toLocaleString()} บาท</p>
+      <p><strong>ระดับ/ยศ ใหม่:</strong> ${newLvl}</p>
+      <p><strong>ขั้นที่ได้รับใหม่:</strong> ขั้น ${newStp}</p>
+      <p><strong>อัตราเงินเดือนใหม่:</strong> ${newSal.toLocaleString()} บาท</p>
+    </div>
+  `;
+}
+
+// เรียกทำงานเมื่อโหลดหน้าเว็บ
+window.onload = loadExcelFile;
+</script>
+</body>
+</html>
